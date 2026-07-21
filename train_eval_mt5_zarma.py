@@ -78,7 +78,7 @@ from nltk.translate.chrf_score import corpus_chrf
 
 # Hugging Face login if dataset is gated
 
-from huggingface_hub import login
+from huggingface_hub import login, HfApi
 
 import getpass
 
@@ -522,6 +522,19 @@ bleu, chrf = compute_bleu_chrf(refs, preds)
 
 comet_score = compute_comet(srcs, preds, refs)
 
+# =========================
+
+# Push to Hugging Face Hub
+
+# =========================
+
+# Make sure you are logged in with `huggingface-cli login`
+
+# Ask user for repo owner + repo name
+hf_username = input("Enter your Hugging Face username or organization: ").strip()
+hf_repo_name = input("Enter the name of the model repository: ").strip()
+
+repo_name = f"{hf_username}/{hf_repo_name}"
 
 
 results = {
@@ -553,3 +566,18 @@ with open("mt5_zarma_scores.json", "w", encoding="utf-8") as f:
 print("Saved mt5_zarma_scores.json")
 
 print(json.dumps(results, indent=2, ensure_ascii=False))
+
+# Push model + tokenizer
+
+print(f"\nPushing model to Hugging Face Hub at: {repo_name}")
+trainer.push_to_hub(repo_name)
+
+# Push results JSON
+api = HfApi()
+api.upload_file(
+    path_or_fileobj="mt5_zarma_scores.json",
+    path_in_repo="mt5_zarma_scores.json",
+    repo_id=repo_name,
+    repo_type="model",
+    create_pr=True  # create a pull request
+)
